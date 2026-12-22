@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reading Hub - Luyện Đọc IELTS</title>
+  <style>
+    :root {
+      --bg-color: #f8f9fa;
+      --surface-color: #ffffff;
+      --text-color: #212529;
+      --text-muted: #6c757d;
+      --border-color: #dee2e6;
+      --primary-color: #2563eb;
+      --primary-hover: #1d4ed8;
+      --highlight-bg: #fef08a;
+      --highlight-text: #111827;
+      --sidebar-width: 260px;
+      --notes-width: 300px;
+      --font-size: 17px;
+      --line-height: 1.8;
+    }
+
+    [data-theme="sepia"] {
+      --bg-color: #f4ecd8;
+      --surface-color: #fbf5e6;
+      --text-color: #433422;
+      --text-muted: #7a664b;
+      --border-color: #dfd3b8;
+      --primary-color: #b45309;
+      --primary-hover: #92400e;
+      --highlight-bg: #fde047;
+      --highlight-text: #271c10;
+    }
+
+    [data-theme="dark"] {
+      --bg-color: #111827;
+      --surface-color: #1f2937;
+      --text-color: #f3f4f6;
+      --text-muted: #9ca3af;
+      --border-color: #374151;
+      --primary-color: #3b82f6;
+      --primary-hover: #60a5fa;
+      --highlight-bg: #854d0e;
+      --highlight-text: #fef9c3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px;
+      background-color: var(--primary-color); width: 0%; z-index: 1000;
+    }
+
+    /* Sidebar trái */
+    aside.left-sidebar {
+      width: var(--sidebar-width);
+      background-color: var(--surface-color);
+      border-right: 1px solid var(--border-color);
+      display: flex; flex-direction: column; height: 100%;
+      transition: transform 0.3s ease; z-index: 200;
+    }
+
+    .sidebar-header {
+      padding: 16px; border-bottom: 1px solid var(--border-color);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .sidebar-header h2 { font-size: 1.05rem; font-weight: 700; }
+
+    .btn-add {
+      background-color: var(--primary-color); color: #fff; border: none;
+      padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-add:hover { background-color: var(--primary-hover); }
+
+    .search-box { padding: 10px 14px; border-bottom: 1px solid var(--border-color); }
+    .search-box input {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border-color);
+      border-radius: 6px; background-color: var(--bg-color); color: var(--text-color);
+      font-size: 0.88rem; outline: none;
+    }
+
+    .article-list { flex: 1; overflow-y: auto; padding: 8px; }
+    .article-item {
+      padding: 10px 12px; border-radius: 8px; cursor: pointer; margin-bottom: 4px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+    }
+    .article-item:hover { background-color: var(--bg-color); }
+    .article-item.active {
+      background-color: var(--bg-color); border-left: 3px solid var(--primary-color);
+    }
+    .article-item-info { flex: 1; min-width: 0; }
+    .article-item-title {
+      font-size: 0.92rem; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px;
+    }
+    .article-item-meta { font-size: 0.76rem; color: var(--text-muted); }
+
+    .btn-delete {
+      background: none; border: none; color: var(--text-muted); cursor: pointer;
+      font-size: 0.95rem; padding: 2px 4px; opacity: 0.6;
+    }
+    .btn-delete:hover { opacity: 1; color: #ef4444; }
+
+    /* Main */
+    main { flex: 1; display: flex; flex-direction: column; height: 100%; overflow: hidden; position: relative; }
+
+    header.toolbar {
+      height: 54px; padding: 0 16px; background-color: var(--surface-color);
+      border-bottom: 1px solid var(--border-color);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 6px; }
+
+    .icon-btn {
+      background: none; border: 1px solid var(--border-color); color: var(--text-color);
+      padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 500;
+    }
+    .icon-btn:hover { background-color: var(--bg-color); }
+    .icon-btn.active { border-color: var(--primary-color); color: var(--primary-color); font-weight: 700; }
+
+    .workspace { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+    .reader-container { flex: 1; overflow-y: auto; padding: 36px 24px 100px; }
+    article.reader-content { max-width: 720px; margin: 0 auto; }
+
+    .reader-title { font-size: 1.9rem; font-weight: 800; line-height: 1.25; margin-bottom: 10px; }
+    .reader-meta {
+      font-size: 0.84rem; color: var(--text-muted); margin-bottom: 24px; padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 14px;
+    }
+
+    .reader-hint {
+      font-size: 0.8rem; color: var(--text-muted); margin-bottom: 20px;
+      background-color: var(--surface-color); border: 1px dashed var(--border-color);
+      padding: 8px 12px; border-radius: 8px;
+    }
+
+    .reader-body p {
+      font-size: var(--font-size); line-height: var(--line-height);
+      margin-bottom: 1.4em; text-align: justify;
+    }
+
+    /* Từ có thể bấm */
+    .word {
+      cursor: pointer; border-radius: 3px; transition: background-color 0.12s;
+    }
+    .word:hover { background-color: rgba(37, 99, 235, 0.15); }
+    .word.highlighted, mark.user-highlight {
+      background-color: var(--highlight-bg);
+      color: var(--highlight-text);
+      border-radius: 3px; padding: 0 2px; cursor: pointer;
+    }
+
+    /* Panel Ghi chú bên phải */
+    aside.right-notes {
+      width: var(--notes-width);
+      background-color: var(--surface-color);
+      border-left: 1px solid var(--border-color);
+      display: flex; flex-direction: column; height: 100%;
+      transition: transform 0.3s ease, width 0.25s ease; z-index: 150;
+    }
+    aside.right-notes.collapsed { display: none; }
+
+    .notes-header {
+      padding: 14px 16px; border-bottom: 1px solid var(--border-color);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .notes-header h3 { font-size: 0.95rem; font-weight: 700; }
+
+    .notes-body { flex: 1; display: flex; flex-direction: column; padding: 12px; gap: 10px; overflow-y: auto; }
+    .notes-textarea {
+      flex: 1; width: 100%; resize: none; padding: 10px; border: 1px solid var(--border-color);
+      border-radius: 8px; background-color: var(--bg-color); color: var(--text-color);
+      font-family: inherit; font-size: 0.9rem; line-height: 1.5; outline: none; min-height: 200px;
+    }
+    .notes-status { font-size: 0.76rem; color: var(--text-muted); text-align: right; }
+
+    /* Popup Từ điển */
+    .dict-popup {
+      position: fixed; width: 300px; max-width: calc(100vw - 24px); max-height: 360px;
+      background-color: var(--surface-color); border: 1px solid var(--border-color);
+      border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,0.2);
+      z-index: 600; display: none; flex-direction: column; overflow: hidden;
+    }
+    .dict-popup.open { display: flex; }
+
+    .dict-header {
+      padding: 10px 14px; border-bottom: 1px solid var(--border-color);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background-color: var(--bg-color);
+    }
+    .dict-word { font-size: 1.05rem; font-weight: 700; }
+    .dict-phonetic { font-size: 0.82rem; color: var(--text-muted); }
+
+    .dict-body {
+      padding: 12px 14px; overflow-y: auto; font-size: 0.88rem; line-height: 1.5; flex: 1;
+    }
+    .dict-pos { font-weight: 700; color: var(--primary-color); font-size: 0.8rem; margin-top: 8px; text-transform: uppercase; }
+    .dict-pos:first-child { margin-top: 0; }
+    .dict-def { margin: 4px 0; }
+    .dict-example { color: var(--text-muted); font-style: italic; font-size: 0.83rem; margin-bottom: 6px; }
+
+    .dict-actions {
+      padding: 8px 12px; border-top: 1px solid var(--border-color);
+      display: flex; gap: 6px; justify-content: space-between; flex-wrap: wrap;
+    }
+
+    /* Thanh nổi khi bôi đen đoạn văn */
+    .selection-bar {
+      position: fixed; background-color: var(--surface-color); border: 1px solid var(--border-color);
+      border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+      padding: 6px; display: none; gap: 6px; z-index: 650;
+    }
+    .selection-bar.open { display: flex; }
+
+    /* Modal thêm bài */
+    .modal-overlay {
+      position: fixed; inset: 0; background-color: rgba(0,0,0,0.5);
+      display: none; justify-content: center; align-items: center; z-index: 700; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background-color: var(--surface-color); width: 100%; max-width: 600px;
+      border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 0.88rem; font-weight: 600; }
+    .form-group input, .form-group textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border-color);
+      border-radius: 8px; background-color: var(--bg-color); color: var(--text-color);
+      font-family: inherit; font-size: 0.94rem; outline: none;
+    }
+    .form-group textarea { min-height: 200px; resize: vertical; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    #toggle-sidebar { display: none; }
+
+    @media (max-width: 900px) {
+      aside.left-sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0;
+        transform: translateX(-100%); box-shadow: 4px 0 15px rgba(0,0,0,0.15);
+      }
+      aside.left-sidebar.open { transform: translateX(0); }
+      #toggle-sidebar { display: inline-block; }
+
+      aside.right-notes {
+        position: fixed; top: 54px; right: 0; bottom: 0;
+        box-shadow: -4px 0 15px rgba(0,0,0,0.15);
+      }
+      .reader-title { font-size: 1.5rem; }
+      .reader-container { padding: 20px 16px 80px; }
+      .reader-body p { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div id="progress-bar"></div>
+
+  <!-- Danh sách bài -->
+  <aside class="left-sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <h2>Reading Hub</h2>
+      <button class="btn-add" id="open-modal-btn">+ Thêm bài</button>
+    </div>
+    <div class="search-box">
+      <input type="text" id="search-input" placeholder="Tìm bài đọc...">
+    </div>
+    <div class="article-list" id="article-list"></div>
+  </aside>
+
+  <main>
+    <header class="toolbar">
+      <div class="toolbar-left">
+        <button class="icon-btn" id="toggle-sidebar">☰ Bài đọc</button>
+      </div>
+      <div class="toolbar-right">
+        <button class="icon-btn" id="font-dec" title="Giảm cỡ chữ">A-</button>
+        <button class="icon-btn" id="font-inc" title="Tăng cỡ chữ">A+</button>
+        <button class="icon-btn theme-btn active" data-theme="light">Sáng</button>
+        <button class="icon-btn theme-btn" data-theme="sepia">Vàng</button>
+        <button class="icon-btn theme-btn" data-theme="dark">Tối</button>
+        <button class="icon-btn active" id="toggle-notes">Ghi chú</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="reader-container" id="reader-container">
+        <article class="reader-content" id="reader-content"></article>
+      </div>
+
+      <!-- Panel Ghi chú -->
+      <aside class="right-notes" id="notes-panel">
+        <div class="notes-header">
+          <h3>Ghi chú bài này</h3>
+          <button class="icon-btn" id="close-notes-btn">✕</button>
+        </div>
+        <div class="notes-body">
+          <textarea class="notes-textarea" id="notes-textarea" placeholder="Ghi từ vựng mới, ý chính hoặc cấu trúc hay ở đây... Tự động lưu khi bạn gõ."></textarea>
+          <div class="notes-status" id="notes-status">Đã lưu</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Popup Từ điển -->
+  <div class="dict-popup" id="dict-popup">
+    <div class="dict-header">
+      <div>
+        <div class="dict-word" id="dict-word">Word</div>
+        <div class="dict-phonetic" id="dict-phonetic"></div>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button class="icon-btn" id="dict-audio-btn" style="display:none;" title="Nghe phát âm">🔊</button>
+        <button class="icon-btn" id="dict-close-btn">✕</button>
+      </div>
+    </div>
+    <div class="dict-body" id="dict-body">Đang tra từ...</div>
+    <div class="dict-actions">
+      <button class="icon-btn" id="dict-highlight-btn">Highlight</button>
+      <button class="btn-add" id="dict-save-note-btn">+ Lưu vào ghi chú</button>
+    </div>
+  </div>
+
+  <!-- Thanh nổi khi bôi đen đoạn văn -->
+  <div class="selection-bar" id="selection-bar">
+    <button class="icon-btn" id="sel-highlight-btn">Highlight đoạn</button>
+    <button class="icon-btn" id="sel-note-btn">+ Ghi chú</button>
+  </div>
+
+  <!-- Modal thêm bài đọc -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+      <h3>Thêm bài đọc mới</h3>
+      <div class="form-group">
+        <label for="new-title">Tiêu đề bài đọc</label>
+        <input type="text" id="new-title" placeholder="Ví dụ: The History of Glass">
+      </div>
+      <div class="form-group">
+        <label for="new-category">Chủ đề / Nguồn</label>
+        <input type="text" id="new-category" placeholder="IELTS Reading">
+      </div>
+      <div class="form-group">
+        <label for="new-content">Nội dung (mỗi đoạn cách nhau 1 lần Enter)</label>
+        <textarea id="new-content" placeholder="Dán toàn bộ nội dung bài đọc vào đây..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="icon-btn" id="close-modal-btn">Hủy</button>
+        <button class="btn-add" id="save-article-btn">Lưu bài đọc</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_ARTICLES = [
+      {
+        id: 'plastics-01',
+        title: 'The development of plastics',
+        category: 'IELTS Reading',
+        notes: '',
+        highlightedWords: [],
+        content: `The first plastics were developed as a substitute for natural rubber. Chemically, rubber is a polymer-a compound containing large molecules that are formed by the bonding of many smaller, simpler units, repeated over and over again. The same bonding principle-polymerization-is the basis of the creation of a huge range of plastics by the chemical industry.
+The first plastic was developed as a result of a competition in the USA. In the 1860s,$10,000 was offered to anybody who could replace ivory-supplies of which were declining-with something equally good as a material for making billiard balls. The prize was won by John Wesley Hyatt, with a material called celluloid. Celluloid was made by dissolving cellulose, a carbohydrate obtained from plants, in a solution of camphor dissolved in ethanol. This new material rapidly found other applications in the manufacture of everyday products such as knife handles and detachable collars and cuffs. But perhaps the best-known celluloid product was photographic film, without which the film industry could never have taken off at the end of the 19th century.
+Celluloid can be repeatedly softened and reshaped by heat, and is known as a thermoplastic. In 1907, Leo Baekeland (1863-1944), a Belgian chemist working in the USA, invented a different kind of plastic, by causing phenol and formaldehyde to react together. Baekeland called it Bakelite, and it was the first of the thermosets-plastic that can be cast and moulded while hot,but cannot be softened by heat and reshaped once they have set. Bakelite was a good insulator, and was resistant to water and acid. With these properties it was soon being used in the manufacture of electrical switches as well as a variety of domestic items.
+As the century went on, the range of newly developed plastic increased. Chemists began looking for other small molecules that could be strung together to make polymers. In the 1930s, chemists in Britain discovered that the gas ethylene would polymerize under heat and pressure to form a thermoplastic they called polythene. Polypropylene followed in the 1950s. Both are used to make bottles, pipes and plastic bags. A small change in the starting material-replacing a hydrogen atom in ethylene with a chlorine atom-produced rigid PVC (polyvinyl chloride), a fireproof plastic suitable for drains and gutters. By adding certain chemicals, a soft form of PVC can be produced, suitable as a substitute for rubber in items such as waterproof clothing. A closely related plastic is Teflon or PTFE (polytetrafluoroethylene). It produces very litter friction, making it ideal for produces very litter friction, making it ideal for products such as non-stick frying pans. Polystyrene, a hard, clear material like glass, was developed during the 1930s in Germany, and its applications included food containers and toys. Expanded polystyrene is rigid and is widely used in packaging and insulation. Polyurethane, developed in the same country, was commonly produced as a foam which was very useful in the production of insulating materials.
+In the 1930s, the first of the man-made fibres was created-nylon. Its inventor was a chemist called Wallace Carothers (1896-1937), who worked for the Du Pont company in the USA. He found that under the right conditions two particular chemicals would form a polymer that could be pumped out through holes and then stretched to form long glossy threads that could be woven like silk. Its first use was to make parachutes for the US armed forces n World War II. In the postwar years, it completely replaced silk in the manufacture of stockings.
+Many other synthetic fibres joined nylon, including Orion, Acrilan, and Terylene. Today most garments are made of a blend of natural fibres, such as cotton and wool, and man-made fibres that make fabrics easier to look after.
+Despite its enormous usefulness, plastic has its drawbacks. In fact one its great strengths-its indestructibility- is its greatest disadvantage. Beaches all over the world, even on the remotest island, are littered with plastic bottles that nothing can destroy. Nor is it very easy to recycle plastics, as different types of plastics, as different types of plastic are often found in the same items and call for different treatments.
+Plastics can be made biodegradable by incorporating into their structure a material such as starch, which is attacked by bacteria and causes the plastic to fall apart. Other materials can be incorporated that gradually decay in sunlight-although bottles made of such materials have to be stored in the dark, to ensure they do not disintegrate before they have been used.`
+      }
+    ];
+
+    const STORAGE_KEY = 'reading_hub_articles_v2';
+    const PREFS_KEY = 'reading_hub_prefs_v2';
+
+    let articles = loadJSON(STORAGE_KEY, DEFAULT_ARTICLES);
+    let prefs = loadJSON(PREFS_KEY, { theme: 'light', fontSize: 17 });
+    let activeId = articles.length ? articles[0].id : null;
+    let currentDictWord = '';
+    let currentDictEl = null;
+    let currentDictMeaning = '';
+    let currentAudioUrl = '';
+
+    const sidebar = document.getElementById('sidebar');
+    const articleListEl = document.getElementById('article-list');
+    const readerContainer = document.getElementById('reader-container');
+    const readerContent = document.getElementById('reader-content');
+    const progressBar = document.getElementById('progress-bar');
+    const searchInput = document.getElementById('search-input');
+
+    const notesPanel = document.getElementById('notes-panel');
+    const notesTextarea = document.getElementById('notes-textarea');
+    const notesStatus = document.getElementById('notes-status');
+    const toggleNotesBtn = document.getElementById('toggle-notes');
+
+    const dictPopup = document.getElementById('dict-popup');
+    const dictWordEl = document.getElementById('dict-word');
+    const dictPhoneticEl = document.getElementById('dict-phonetic');
+    const dictBodyEl = document.getElementById('dict-body');
+    const dictAudioBtn = document.getElementById('dict-audio-btn');
+    const dictHighlightBtn = document.getElementById('dict-highlight-btn');
+
+    const selectionBar = document.getElementById('selection-bar');
+
+    function loadJSON(key, fallback) {
+      try {
+        const s = localStorage.getItem(key);
+        return s ? JSON.parse(s) : fallback;
+      } catch { return fallback; }
+    }
+    function saveArticles() { localStorage.setItem(STORAGE_KEY, JSON.stringify(articles)); }
+    function savePrefs() { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }
+
+    function getActiveArticle() {
+      return articles.find(a => a.id === activeId) || null;
+    }
+
+    function applyPrefs() {
+      document.documentElement.setAttribute('data-theme', prefs.theme);
+      document.documentElement.style.setProperty('--font-size', prefs.fontSize + 'px');
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === prefs.theme);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function countWords(text) {
+      return text.trim().split(/\s+/).filter(Boolean).length;
+    }
+
+    // Tách từ thành thẻ <span class="word"> để bấm vào từng từ được
+    function wrapWords(paragraphText, highlightedList) {
+      const hlSet = new Set((highlightedList || []).map(w => w.toLowerCase()));
+      return escapeHtml(paragraphText).replace(/\b([A-Za-z][A-Za-z'-]*)\b/g, (match) => {
+        const isHl = hlSet.has(match.toLowerCase()) ? ' highlighted' : '';
+        return `<span class="word${isHl}" data-word="${match.toLowerCase()}">${match}</span>`;
+      });
+    }
+
+    function renderList(filter = '') {
+      const q = filter.toLowerCase();
+      const filtered = articles.filter(a =>
+        a.title.toLowerCase().includes(q) || (a.category || '').toLowerCase().includes(q)
+      );
+
+      articleListEl.innerHTML = '';
+      if (!filtered.length) {
+        articleListEl.innerHTML = '<div style="padding:16px;color:var(--text-muted);font-size:0.86rem;text-align:center;">Không tìm thấy bài nào.</div>';
+        return;
+      }
+
+      filtered.forEach(article => {
+        const words = countWords(article.content);
+        const item = document.createElement('div');
+        item.className = 'article-item' + (article.id === activeId ? ' active' : '');
+        item.innerHTML = `
+          <div class="article-item-info">
+            <div class="article-item-title">${escapeHtml(article.title)}</div>
+            <div class="article-item-meta">${escapeHtml(article.category || 'Chung')} • ${words} từ</div>
+          </div>
+          <button class="btn-delete" title="Xóa bài">✕</button>
+        `;
+
+        item.addEventListener('click', (e) => {
+          if (e.target.classList.contains('btn-delete')) return;
+          activeId = article.id;
+          closeDict();
+          renderList(searchInput.value);
+          renderArticle();
+          sidebar.classList.remove('open');
+        });
+
+        item.querySelector('.btn-delete').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (confirm(`Xóa bài "${article.title}"?`)) {
+            articles = articles.filter(a => a.id !== article.id);
+            if (activeId === article.id) activeId = articles.length ? articles[0].id : null;
+            saveArticles();
+            renderList(searchInput.value);
+            renderArticle();
+          }
+        });
+
+        articleListEl.appendChild(item);
+      });
+    }
+
+    function renderArticle() {
+      const article = getActiveArticle();
+      readerContainer.scrollTop = 0;
+      progressBar.style.width = '0%';
+
+      if (!article) {
+        readerContent.innerHTML = '<div style="text-align:center;color:var(--text-muted);margin-top:80px;">Chọn một bài đọc hoặc bấm <b>+ Thêm bài</b>.</div>';
+        notesTextarea.value = '';
+        notesTextarea.disabled = true;
+        return;
+      }
+
+      notesTextarea.disabled = false;
+      notesTextarea.value = article.notes || '';
+      notesStatus.textContent = 'Đã lưu';
+
+      const words = countWords(article.content);
+      const mins = Math.max(1, Math.ceil(words / 200));
+      const paragraphs = article.content
+        .split(/\n+/)
+        .map(p => p.trim())
+        .filter(Boolean)
+        .map(p => `<p>${wrapWords(p, article.highlightedWords)}</p>`)
+        .join('');
+
+      readerContent.innerHTML = `
+        <h1 class="reader-title">${escapeHtml(article.title)}</h1>
+        <div class="reader-meta">
+          <span>${escapeHtml(article.category || 'Chung')}</span>
+          <span>${words} từ</span>
+          <span>${mins} phút đọc</span>
+        </div>
+        <div class="reader-hint">Mẹo: Bấm vào bất kỳ từ tiếng Anh nào để tra từ điển, hoặc bôi đen cả câu để highlight / lưu ghi chú.</div>
+        <div class="reader-body" id="reader-body">${paragraphs}</div>
+      `;
+    }
+
+    // Xử lý bấm từ tra từ điển
+    readerContent.addEventListener('click', (e) => {
+      const wordEl = e.target.closest('.word');
+      if (!wordEl) return;
+      const selection = window.getSelection();
+      if (selection && selection.toString().trim().length > 0) return;
+
+      const word = wordEl.dataset.word;
+      openDictionary(word, wordEl, e.clientX, e.clientY);
+    });
+
+    function positionPopup(el, x, y) {
+      const pad = 12;
+      el.classList.add('open');
+      const rect = el.getBoundingClientRect();
+      let left = x + 12;
+      let top = y + 12;
+      if (left + rect.width > window.innerWidth - pad) left = window.innerWidth - rect.width - pad;
+      if (left < pad) left = pad;
+      if (top + rect.height > window.innerHeight - pad) top = y - rect.height - 12;
+      if (top < pad) top = pad;
+      el.style.left = left + 'px';
+      el.style.top = top + 'px';
+    }
+
+    async function openDictionary(word, wordEl, x, y) {
+      currentDictWord = word;
+      currentDictEl = wordEl;
+      currentDictMeaning = '';
+      currentAudioUrl = '';
+
+      dictWordEl.textContent = word;
+      dictPhoneticEl.textContent = '';
+      dictAudioBtn.style.display = 'none';
+      dictBodyEl.innerHTML = 'Đang tra từ điển...';
+
+      const article = getActiveArticle();
+      const isHl = article && (article.highlightedWords || []).includes(word);
+      dictHighlightBtn.textContent = isHl ? 'Bỏ highlight' : 'Highlight';
+
+      positionPopup(dictPopup, x, y);
+
+      try {
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+        if (!res.ok) throw new Error('not found');
+        const data = await res.json();
+        const entry = data[0];
+
+        dictPhoneticEl.textContent = entry.phonetic || (entry.phonetics?.find(p => p.text)?.text || '');
+        const audio = entry.phonetics?.find(p => p.audio)?.audio || '';
+        if (audio) {
+          currentAudioUrl = audio;
+          dictAudioBtn.style.display = 'inline-block';
+        }
+
+        let html = '';
+        let firstDef = '';
+        (entry.meanings || []).slice(0, 3).forEach(m => {
+          html += `<div class="dict-pos">${escapeHtml(m.partOfSpeech)}</div>`;
+          (m.definitions || []).slice(0, 2).forEach(d => {
+            if (!firstDef) firstDef = d.definition;
+            html += `<div class="dict-def">• ${escapeHtml(d.definition)}</div>`;
+            if (d.example) html += `<div class="dict-example">"${escapeHtml(d.example)}"</div>`;
+          });
+        });
+
+        currentDictMeaning = firstDef;
+        dictBodyEl.innerHTML = html || 'Không có định nghĩa.';
+      } catch {
+        dictBodyEl.innerHTML = 'Không tìm thấy từ này (hoặc đang mất kết nối mạng). Bạn vẫn có thể highlight hoặc lưu vào ghi chú.';
+      }
+    }
+
+    function closeDict() {
+      dictPopup.classList.remove('open');
+    }
+
+    dictAudioBtn.addEventListener('click', () => {
+      if (currentAudioUrl) new Audio(currentAudioUrl).play();
+    });
+
+    document.getElementById('dict-close-btn').addEventListener('click', closeDict);
+
+    // Highlight / Bỏ highlight một từ
+    dictHighlightBtn.addEventListener('click', () => {
+      const article = getActiveArticle();
+      if (!article || !currentDictWord) return;
+      if (!article.highlightedWords) article.highlightedWords = [];
+
+      const idx = article.highlightedWords.indexOf(currentDictWord);
+      const shouldAdd = idx === -1;
+      if (shouldAdd) article.highlightedWords.push(currentDictWord);
+      else article.highlightedWords.splice(idx, 1);
+
+      saveArticles();
+      document.querySelectorAll(`.word[data-word="${currentDictWord}"]`).forEach(el => {
+        el.classList.toggle('highlighted', shouldAdd);
+      });
+      dictHighlightBtn.textContent = shouldAdd ? 'Bỏ highlight' : 'Highlight';
+    });
+
+    // Lưu từ từ popup vào ghi chú
+    document.getElementById('dict-save-note-btn').addEventListener('click', () => {
+      const article = getActiveArticle();
+      if (!article || !currentDictWord) return;
+      const line = currentDictMeaning
+        ? `- ${currentDictWord}: ${currentDictMeaning}`
+        : `- ${currentDictWord}`;
+      article.notes = article.notes ? `${article.notes.trim()}\n${line}` : line;
+      notesTextarea.value = article.notes;
+      saveArticles();
+      notesStatus.textContent = 'Đã lưu từ mới';
+      notesPanel.classList.remove('collapsed');
+      toggleNotesBtn.classList.add('active');
+    });
+
+    // Thanh nổi khi bôi đen đoạn văn
+    document.addEventListener('mouseup', (e) => {
+      if (e.target.closest('.dict-popup') || e.target.closest('.selection-bar')) return;
+      const sel = window.getSelection();
+      const text = sel ? sel.toString().trim() : '';
+      if (text.length > 0 && readerContent.contains(sel.anchorNode)) {
+        const range = sel.getRangeAt(0);
+        const rect = range.getBoundingClientRect();
+        selectionBar.style.left = Math.max(12, rect.left + rect.width / 2 - 80) + 'px';
+        selectionBar.style.top = Math.max(12, rect.top - 44) + 'px';
+        selectionBar.classList.add('open');
+      } else {
+        selectionBar.classList.remove('open');
+      }
+    });
+
+    document.getElementById('sel-highlight-btn').addEventListener('click', () => {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      try {
+        const mark = document.createElement('mark');
+        mark.className = 'user-highlight';
+        mark.title = 'Bấm để bỏ highlight';
+        range.surroundContents(mark);
+        mark.addEventListener('click', () => {
+          const parent = mark.parentNode;
+          while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+          parent.removeChild(mark);
+        });
+      } catch {
+        // Nếu bôi đen vắt qua nhiều đoạn, fallback sang tô từng từ
+        const selectedWords = sel.toString().match(/\b[A-Za-z][A-Za-z'-]*\b/g) || [];
+        const article = getActiveArticle();
+        if (article) {
+          if (!article.highlightedWords) article.highlightedWords = [];
+          selectedWords.forEach(w => {
+            const lw = w.toLowerCase();
+            if (!article.highlightedWords.includes(lw)) article.highlightedWords.push(lw);
+            document.querySelectorAll(`.word[data-word="${lw}"]`).forEach(el => el.classList.add('highlighted'));
+          });
+          saveArticles();
+        }
+      }
+      sel.removeAllRanges();
+      selectionBar.classList.remove('open');
+    });
+
+    document.getElementById('sel-note-btn').addEventListener('click', () => {
+      const sel = window.getSelection();
+      const text = sel ? sel.toString().trim() : '';
+      const article = getActiveArticle();
+      if (article && text) {
+        const line = `> "${text}"`;
+        article.notes = article.notes ? `${article.notes.trim()}\n${line}` : line;
+        notesTextarea.value = article.notes;
+        saveArticles();
+        notesStatus.textContent = 'Đã thêm trích dẫn';
+        notesPanel.classList.remove('collapsed');
+        toggleNotesBtn.classList.add('active');
+      }
+      sel.removeAllRanges();
+      selectionBar.classList.remove('open');
+    });
+
+    // Tự động lưu ghi chú khi gõ
+    let noteTimer;
+    notesTextarea.addEventListener('input', () => {
+      const article = getActiveArticle();
+      if (!article) return;
+      notesStatus.textContent = 'Đang lưu...';
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => {
+        article.notes = notesTextarea.value;
+        saveArticles();
+        notesStatus.textContent = 'Đã lưu';
+      }, 300);
+    });
+
+    // Đóng popup khi bấm ra ngoài
+    document.addEventListener('mousedown', (e) => {
+      if (!e.target.closest('.dict-popup') && !e.target.closest('.word')) closeDict();
+    });
+
+    // Toolbar events
+    readerContainer.addEventListener('scroll', () => {
+      const st = readerContainer.scrollTop;
+      const sh = readerContainer.scrollHeight - readerContainer.clientHeight;
+      progressBar.style.width = (sh > 0 ? (st / sh) * 100 : 0) + '%';
+    });
+
+    searchInput.addEventListener('input', (e) => renderList(e.target.value));
+    document.getElementById('toggle-sidebar').addEventListener('click', () => sidebar.classList.toggle('open'));
+
+    toggleNotesBtn.addEventListener('click', () => {
+      notesPanel.classList.toggle('collapsed');
+      toggleNotesBtn.classList.toggle('active', !notesPanel.classList.contains('collapsed'));
+    });
+    document.getElementById('close-notes-btn').addEventListener('click', () => {
+      notesPanel.classList.add('collapsed');
+      toggleNotesBtn.classList.remove('active');
+    });
+
+    document.getElementById('font-inc').addEventListener('click', () => {
+      if (prefs.fontSize < 26) { prefs.fontSize += 1; applyPrefs(); savePrefs(); }
+    });
+    document.getElementById('font-dec').addEventListener('click', () => {
+      if (prefs.fontSize > 13) { prefs.fontSize -= 1; applyPrefs(); savePrefs(); }
+    });
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        prefs.theme = btn.dataset.theme;
+        applyPrefs();
+        savePrefs();
+      });
+    });
+
+    // Modal thêm bài
+    const modalOverlay = document.getElementById('modal-overlay');
+    const newTitleInput = document.getElementById('new-title');
+    const newCategoryInput = document.getElementById('new-category');
+    const newContentInput = document.getElementById('new-content');
+
+    document.getElementById('open-modal-btn').addEventListener('click', () => {
+      modalOverlay.classList.add('open');
+      newTitleInput.focus();
+    });
+    document.getElementById('close-modal-btn').addEventListener('click', () => modalOverlay.classList.remove('open'));
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) modalOverlay.classList.remove('open');
+    });
+
+    document.getElementById('save-article-btn').addEventListener('click', () => {
+      const title = newTitleInput.value.trim();
+      const category = newCategoryInput.value.trim() || 'IELTS Reading';
+      const content = newContentInput.value.trim();
+      if (!title || !content) return alert('Vui lòng nhập tiêu đề và nội dung bài đọc.');
+
+      const newArt = {
+        id: 'art-' + Date.now(),
+        title, category, content,
+        notes: '', highlightedWords: []
+      };
+      articles.unshift(newArt);
+      activeId = newArt.id;
+      saveArticles();
+
+      newTitleInput.value = '';
+      newCategoryInput.value = '';
+      newContentInput.value = '';
+      modalOverlay.classList.remove('open');
+
+      renderList(searchInput.value);
+      renderArticle();
+    });
+
+    // Init
+    applyPrefs();
+    renderList();
+    renderArticle();
+  </script>
+</body>
+</html>
+
